@@ -12,3 +12,7 @@ services:
         value: cpu
       - key: WHISPER_COMPUTE_TYPE
         value: int8
+      - key: WHISPER_LOW_MEMORY
+        value: "true"
+      - key: WHISPER_CPU_THREADS
+        value: "1"

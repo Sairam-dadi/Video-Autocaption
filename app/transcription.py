@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import gc
 import json
+import logging
+import os
 import re
 import subprocess
 import uuid
@@ -19,9 +22,32 @@ from app.database import Database, db as default_db, utc_now_iso
 from app.security import safe_join
 from app.transliteration import contains_telugu_script, transliterate_telugu_to_roman
 
+logger = logging.getLogger("studio.asr")
+
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="asr-worker")
-_model_cache: dict[tuple[str, str, str], Any] = {}
+_model_cache: dict[tuple[str, str, str, int], Any] = {}
 _model_cache_lock = Lock()
+
+
+def _is_low_memory_mode() -> bool:
+    flag = os.environ.get("WHISPER_LOW_MEMORY", "").strip().lower()
+    if flag in {"1", "true", "yes"}:
+        return True
+    if flag in {"0", "false", "no"}:
+        return False
+    try:
+        import psutil  # type: ignore
+
+        return psutil.virtual_memory().total <= 1_600_000_000
+    except Exception:
+        return False
+
+
+def _resolve_cpu_threads() -> int:
+    raw = os.environ.get("WHISPER_CPU_THREADS", "").strip()
+    if raw.isdigit() and int(raw) > 0:
+        return int(raw)
+    return 1 if _is_low_memory_mode() else min(4, os.cpu_count() or 2)
 
 
 def _resolve_device_and_compute() -> tuple[str, str]:
@@ -45,22 +71,35 @@ def _get_whisper_model(model_name: str, language: str) -> tuple[Any, str, str, s
         target_model = settings.telugu_specialist_model
 
     device, compute_type = _resolve_device_and_compute()
-    cache_key = (target_model, device, compute_type)
+    cpu_threads = _resolve_cpu_threads() if device == "cpu" else 0
+    cache_key = (target_model, device, compute_type, cpu_threads)
     with _model_cache_lock:
         if cache_key in _model_cache:
             return _model_cache[cache_key], target_model, device, compute_type
         from faster_whisper import WhisperModel  # type: ignore
 
         try:
-            model = WhisperModel(target_model, device=device, compute_type=compute_type)
+            model = WhisperModel(
+                target_model,
+                device=device,
+                compute_type=compute_type,
+                cpu_threads=cpu_threads,
+            )
         except Exception:
             if device == "cuda":
                 device = "cpu"
                 compute_type = "int8"
-                model = WhisperModel(target_model, device=device, compute_type=compute_type)
+                cpu_threads = _resolve_cpu_threads()
+                model = WhisperModel(
+                    target_model,
+                    device=device,
+                    compute_type=compute_type,
+                    cpu_threads=cpu_threads,
+                )
             else:
                 raise
-        _model_cache[(target_model, device, compute_type)] = model
+        if not _is_low_memory_mode():
+            _model_cache[(target_model, device, compute_type, cpu_threads)] = model
         return model, target_model, device, compute_type
 
 
@@ -194,6 +233,7 @@ def transcribe_audio_with_whisper(
     words_per_line: int,
     progress_cb: Callable[[str, float], None] | None = None,
 ) -> dict[str, Any]:
+    low_mem = _is_low_memory_mode()
     if progress_cb:
         progress_cb("loading_model", 35.0)
     model, resolved_model, device, compute_type = _get_whisper_model(model_name, language)
@@ -202,19 +242,27 @@ def transcribe_audio_with_whisper(
         progress_cb("transcribing", 60.0)
 
     audio_input: str | np.ndarray
+    audio_duration_s = 1.0
     if audio_path.suffix.lower() == ".wav":
         audio_input = _load_pcm16_wav_float32(audio_path)
+        audio_duration_s = max(1.0, len(audio_input) / 16000.0)
     else:
         audio_input = str(audio_path)
 
     lang_arg = None if language == "auto" else language
-    segments_gen, info = model.transcribe(
-        audio_input,
-        language=lang_arg,
-        word_timestamps=True,
-        vad_filter=True,
-        vad_parameters={"min_silence_duration_ms": 300},
-    )
+    transcribe_kwargs: dict[str, Any] = {
+        "language": lang_arg,
+        "word_timestamps": True,
+        "beam_size": 1 if (low_mem or device == "cpu") else 5,
+        "best_of": 1 if (low_mem or device == "cpu") else 5,
+        "temperature": 0.0 if (low_mem or device == "cpu") else [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+        "condition_on_previous_text": False if low_mem else True,
+        "vad_filter": not low_mem,
+    }
+    if not low_mem:
+        transcribe_kwargs["vad_parameters"] = {"min_silence_duration_ms": 300}
+
+    segments_gen, info = model.transcribe(audio_input, **transcribe_kwargs)
 
     detected_lang = str(getattr(info, "language", "") or (language if language != "auto" else "en"))
     collected_words: list[dict[str, Any]] = []
@@ -250,6 +298,13 @@ def transcribe_audio_with_whisper(
                         "end": float(seg.start) + (i + 1) * step,
                     }
                 )
+        if progress_cb:
+            seg_pct = 60.0 + min(24.0, (float(getattr(seg, "end", 0.0)) / audio_duration_s) * 24.0)
+            progress_cb("transcribing", round(seg_pct, 1))
+
+    if low_mem:
+        del model
+        gc.collect()
 
     if progress_cb:
         progress_cb("transliterating", 85.0)

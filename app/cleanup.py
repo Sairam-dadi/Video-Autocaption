@@ -5,10 +5,65 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.config import settings
+from app.credits import refund_credits
 from app.database import Database, db as default_db, utc_now_iso
 from app.security import safe_join
 
 logger = logging.getLogger("studio.cleanup")
+
+
+def recover_interrupted_jobs_on_startup(database: Database = default_db) -> int:
+    """
+    On server startup, any queued/processing job left from a previous crashed/restarted
+    process cannot resume in memory; mark failed and refund charged credits automatically.
+    """
+    now_iso = utc_now_iso()
+    recovered = 0
+    with database.readonly() as conn:
+        stale_rows = conn.execute(
+            """
+            SELECT id, user_id, video_id, job_type, idempotency_key, credits_charged
+            FROM processing_jobs
+            WHERE status IN ('queued', 'processing')
+            """
+        ).fetchall()
+
+    for row in stale_rows:
+        credits_charged = int(row["credits_charged"] or 0)
+        refunded_now = False
+        if credits_charged > 0 and row["idempotency_key"]:
+            charge_ref = f"gen_{row['video_id']}_{row['idempotency_key']}"
+            _, refunded_now = refund_credits(
+                user_id=int(row["user_id"]),
+                amount=credits_charged,
+                description="Auto-refund: server restarted during caption generation",
+                reference_id=charge_ref,
+                database=database,
+            )
+        with database.transaction() as conn:
+            conn.execute(
+                """
+                UPDATE processing_jobs
+                SET status = 'failed', stage = 'interrupted', progress = 100.0,
+                    credits_refunded = CASE WHEN ? THEN ? ELSE credits_refunded END,
+                    error_message = 'Processing was interrupted by a server restart. Any charged credits were refunded.',
+                    updated_at = ?
+                WHERE id = ?
+                """,
+                (1 if refunded_now else 0, credits_charged, now_iso, row["id"]),
+            )
+            if row["job_type"] == "export":
+                conn.execute(
+                    """
+                    UPDATE exports
+                    SET status = 'failed',
+                        error_message = 'Export interrupted by server restart.'
+                    WHERE video_id = ? AND user_id = ? AND status IN ('queued', 'processing')
+                    """,
+                    (row["video_id"], row["user_id"]),
+                )
+        recovered += 1
+    return recovered
 
 
 def cleanup_expired_resources(database: Database = default_db) -> dict[str, int]:

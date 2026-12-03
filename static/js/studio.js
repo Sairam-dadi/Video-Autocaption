@@ -839,10 +839,13 @@ async function generateCaptionsFlow() {
       } catch (pollErr) {
         clearInterval(state.activeGenPoll);
         btn.disabled = false;
+        progCard.style.display = "none";
         errCard.style.display = "block";
-        errCard.textContent = pollErr.message;
+        errCard.textContent = pollErr.status === 401
+          ? "Session expired or server restarted. Please sign in again and retry."
+          : pollErr.message;
       }
-    }, 800);
+    }, 1000);
   } catch (err) {
     btn.disabled = false;
     progCard.style.display = "none";

@@ -32,7 +32,7 @@ from app.caption_editor import (
     update_video_settings,
     update_video_style,
 )
-from app.cleanup import cleanup_expired_resources
+from app.cleanup import cleanup_expired_resources, recover_interrupted_jobs_on_startup
 from app.config import settings
 from app.credits import (
     calculate_credits_for_duration,
@@ -89,6 +89,7 @@ async def _periodic_cleanup_loop() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_schema()
+    recover_interrupted_jobs_on_startup(db)
     cleanup_expired_resources(db)
     cleanup_task = asyncio.create_task(_periodic_cleanup_loop())
     logger.info("Video Auto-Captions Studio initialized at http://%s:%s", settings.host, settings.port)
