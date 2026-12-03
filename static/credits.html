@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Credits & Plans · Video Auto-Captions Studio</title>
+  <link rel="icon" type="image/png" href="/static/assets/logo.png" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/base.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="site-header-mount"></div>
+
+    <main class="container">
+      <section class="glass-card" style="padding:24px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div>
+          <span class="chip chip-warning" style="margin-bottom:8px;">Demo Checkout Mode · Real Payment Gateway Not Connected</span>
+          <h1 style="margin:0;font-size:24px;">Credits & Studio Plans</h1>
+          <p style="margin:4px 0 0;color:var(--text-secondary);font-size:13.5px;">
+            6 credits per 10 seconds of video · Deducted on Generate · Automatically refunded if transcription fails.
+          </p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Current Balance</div>
+          <div id="credits-balance-hero" style="font-size:38px;font-weight:800;line-height:1.1;">--</div>
+          <div id="credits-auth-hint" style="font-size:12px;color:var(--text-secondary);margin-top:4px;"></div>
+        </div>
+      </section>
+
+      <section style="margin-bottom:32px;">
+        <h2 class="section-heading">Monthly Plans (Example Pricing · Demo Only)</h2>
+        <div class="grid-3" id="plans-grid"></div>
+      </section>
+
+      <section class="grid-2">
+        <div class="glass-card" style="padding:22px;">
+          <h2 class="section-heading">Credit Calculation Formula</h2>
+          <table class="data-table">
+            <thead>
+              <tr><th>Duration Range</th><th>Credits</th><th>Duration Range</th><th>Credits</th></tr>
+            </thead>
+            <tbody id="credits-formula-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="glass-card" style="padding:22px;">
+          <h2 class="section-heading">Usage & Transaction History</h2>
+          <div id="tx-history-wrap" class="scroller" style="max-height:360px;overflow-y:auto;">
+            <p style="color:var(--text-secondary);">Sign in to view your credit transactions and generation usage history.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="dialog-demo-checkout" aria-labelledby="demo-checkout-title">
+      <div class="dialog-head">
+        <h1 id="demo-checkout-title">Demo Checkout Simulation</h1>
+        <button type="button" class="btn btn-icon btn-ghost" data-close-dialog="dialog-demo-checkout" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div style="padding:12px 14px;border-radius:10px;background:var(--warning-bg);border:1px solid rgba(245,158,11,0.4);color:#fde68a;font-size:13px;margin-bottom:14px;">
+          <strong>Demo Mode Notice:</strong> Real payment processing is not connected. Confirming will only simulate a local test credit top-up without charging any payment method.
+        </div>
+        <div id="demo-checkout-summary" style="font-size:14px;color:var(--text-secondary);"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-close-dialog="dialog-demo-checkout">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirm-demo-checkout-btn">Simulate Demo Top-Up</button>
+      </div>
+    </dialog>
+
+    <footer class="site-footer">Video Auto-Captions Studio · Demo checkout mode only</footer>
+  </div>
+
+  <script type="module" src="/static/js/credits.js"></script>
+</body>
+</html>

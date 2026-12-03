@@ -1,0 +1,56 @@
+:root {
+  color-scheme: dark;
+
+  /* Core Canvas & Surfaces */
+  --bg-canvas: #06070c;
+  --bg-elevated: #0c0e17;
+  --bg-surface: rgba(16, 19, 32, 0.74);
+  --bg-surface-strong: rgba(20, 24, 40, 0.9);
+  --bg-surface-hover: rgba(28, 33, 54, 0.85);
+  --bg-input: rgba(10, 12, 22, 0.82);
+
+  /* Borders & Glows */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.13);
+  --border-focus: rgba(139, 92, 246, 0.65);
+  --border-glow: rgba(167, 139, 250, 0.3);
+
+  /* Typography */
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Consolas", "Cascadia Code", monospace;
+  --text-primary: #f8fafc;
+  --text-secondary: #a1acc4;
+  --text-muted: #6b7690;
+
+  /* Brand & Accents (sparingly holographic) */
+  --accent-primary: #8b5cf6;
+  --accent-primary-hover: #9f7aea;
+  --accent-secondary: #6366f1;
+  --accent-cyan: #38bdf8;
+  --brand-color: #8b5cf6;
+  --gradient-brand: linear-gradient(135deg, #8b5cf6 0%, #6366f1 52%, #38bdf8 100%);
+  --gradient-holo: linear-gradient(120deg, rgba(139, 92, 246, 0.18), rgba(56, 189, 248, 0.14), rgba(192, 132, 252, 0.16));
+
+  /* Semantic */
+  --success: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.12);
+  --warning: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --danger: #f43f5e;
+  --danger-bg: rgba(244, 63, 94, 0.12);
+
+  /* Spacing & Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-glass: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-glow: 0 0 32px rgba(139, 92, 246, 0.22);
+
+  /* Scrollbars */
+  --scrollbar-thumb: rgba(148, 163, 184, 0.35);
+  --scrollbar-track: rgba(15, 23, 42, 0.4);
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In · Video Auto-Captions Studio</title>
+  <link rel="icon" type="image/png" href="/static/assets/logo.png" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/base.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="site-header-mount"></div>
+
+    <main class="container" style="display:flex;align-items:center;justify-content:center;flex:1;">
+      <section class="glass-card" style="width:100%;max-width:440px;padding:28px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+          <div>
+            <h1 style="margin:0;font-size:20px;font-weight:700;">Studio Account</h1>
+            <p style="margin:4px 0 0;color:var(--text-secondary);font-size:13px;">
+              New accounts receive <strong>50 free credits</strong> instantly.
+            </p>
+          </div>
+          <span class="chip chip-accent">50 Free</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:rgba(0,0,0,0.3);border:1px solid var(--border-subtle);margin-bottom:20px;">
+          <button type="button" class="btn btn-sm" id="tab-signin" style="background:rgba(139,92,246,0.22);border-color:rgba(167,139,250,0.4);">Sign In</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="tab-register">Create Account</button>
+        </div>
+
+        <div id="auth-error-box" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--danger-bg);border:1px solid rgba(244,63,94,0.4);color:#fecdd3;font-size:13px;"></div>
+
+        <!-- Sign In Form -->
+        <form id="form-signin" novalidate style="display:flex;flex-direction:column;gap:14px;">
+          <div class="field-group">
+            <label class="field-label" for="signin-ident">Email or Username</label>
+            <input class="input" id="signin-ident" name="identifier" type="text" required autocomplete="username" placeholder="you@example.com or creator" />
+            <span class="field-error">Enter your email or username.</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="signin-pass">Password</label>
+            <input class="input" id="signin-pass" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" />
+            <span class="field-error">Enter your password.</span>
+          </div>
+          <button type="submit" class="btn btn-primary" id="signin-submit-btn">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" novalidate style="display:none;flex-direction:column;gap:14px;">
+          <div class="field-group">
+            <label class="field-label" for="reg-email">Email Address</label>
+            <span class="field-hint">Format: you@example.com</span>
+            <input class="input" id="reg-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+            <span class="field-error">Enter a valid email address.</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="reg-user">Username</label>
+            <span class="field-hint">3–32 characters (letters, numbers, _ or -)</span>
+            <input class="input" id="reg-user" name="username" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="username" placeholder="creator_name" />
+            <span class="field-error">Use 3–32 letters, numbers, underscores, or hyphens.</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="reg-pass">Password</label>
+            <span class="field-hint">Minimum 8 characters</span>
+            <input class="input" id="reg-pass" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Create a strong password" />
+            <span class="field-error">Password must be at least 8 characters.</span>
+          </div>
+          <button type="submit" class="btn btn-primary" id="register-submit-btn">Create Account & Claim 50 Credits</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">Video Auto-Captions Studio · Secure local authentication</footer>
+  </div>
+
+  <script type="module" src="/static/js/auth.js"></script>
+</body>
+</html>

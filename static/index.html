@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Auto-Captions Studio</title>
+  <link rel="icon" type="image/png" href="/static/assets/logo.png" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/base.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="site-header-mount"></div>
+
+    <main class="container">
+      <section class="hero-block">
+        <div class="hero-eyebrow">
+          <span>Telugu & English Speech</span>
+          <span>·</span>
+          <span>Romanized Output</span>
+          <span>·</span>
+          <span>Word-Level Sync</span>
+        </div>
+        <h1 class="hero-title">Studio-Grade Auto Captions, Locally Rendered</h1>
+        <p class="hero-subtitle">
+          Upload your video, generate synchronized word-timed captions in English or Romanized Telugu, customize every visual detail, and export genuine MP4, MOV, and subtitle files.
+        </p>
+      </section>
+
+      <section class="glass-card upload-card" aria-labelledby="upload-card-title">
+        <h2 id="upload-card-title" class="visually-hidden">Upload Video</h2>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop video file or browse">
+          <div class="dropzone-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <div style="font-size:16px;font-weight:700;margin-bottom:6px;">
+            Drag & drop your video here
+          </div>
+          <div style="color:var(--text-secondary);font-size:13px;margin-bottom:16px;">
+            Validated in your browser before upload · Max 200 MB · Max 2 minutes
+          </div>
+          <button type="button" class="btn btn-primary" id="browse-files-btn">Browse files</button>
+          <input
+            type="file"
+            id="video-file-input"
+            class="visually-hidden"
+            accept=".mp4,.mov,.mkv,.avi,.webm,.m4v,video/*"
+          />
+
+          <div class="format-chips" aria-label="Supported video formats">
+            <span class="chip">MP4</span>
+            <span class="chip">MOV</span>
+            <span class="chip">MKV</span>
+            <span class="chip">AVI</span>
+            <span class="chip">WEBM</span>
+            <span class="chip">M4V</span>
+          </div>
+        </div>
+
+        <div id="upload-error-box" style="display:none;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--danger-bg);border:1px solid rgba(244,63,94,0.4);color:#fecdd3;font-size:13px;"></div>
+
+        <div id="upload-meta-card" style="display:none;margin-top:18px;padding:16px;border-radius:14px;background:rgba(10,12,22,0.72);border:1px solid var(--border-default);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <div id="meta-filename" style="font-weight:700;font-size:14.5px;">video.mp4</div>
+              <div id="meta-details" style="color:var(--text-secondary);font-size:12.5px;margin-top:2px;">--</div>
+            </div>
+            <span class="chip chip-accent" id="meta-credits-est">6 credits</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
+              <span id="upload-status-label">Ready to upload</span>
+              <span id="upload-pct-label">0%</span>
+            </div>
+            <progress id="upload-progress-bar" max="100" value="0"></progress>
+          </div>
+          <div id="upload-actions-row" style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+            <button type="button" class="btn btn-sm" id="upload-reset-btn">Choose another</button>
+            <button type="button" class="btn btn-sm btn-primary" id="start-upload-btn">Upload & Open Studio</button>
+          </div>
+        </div>
+
+        <div id="recent-videos-section" style="display:none;margin-top:22px;padding-top:18px;border-top:1px solid var(--border-subtle);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div style="font-size:13px;font-weight:700;color:var(--text-secondary);">Recent Studio Projects</div>
+            <span style="font-size:11.5px;color:var(--text-muted);">Auto-deleted after 7 days</span>
+          </div>
+          <div id="recent-videos-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+
+      <section style="margin-bottom:44px;">
+        <h2 class="section-heading">How It Works</h2>
+        <div class="grid-3">
+          <div class="glass-card glass-card-hover" style="padding:20px;">
+            <div class="chip chip-accent" style="margin-bottom:10px;">Step 1</div>
+            <h3 style="margin:0 0 6px;font-size:15.5px;">Upload & Validate</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:13px;">
+              Drop any MP4, MOV, MKV, AVI, WEBM, or M4V up to 200 MB and 2 minutes. Client and server FFprobe checks verify resolution, FPS, and audio.
+            </p>
+          </div>
+          <div class="glass-card glass-card-hover" style="padding:20px;">
+            <div class="chip chip-accent" style="margin-bottom:10px;">Step 2</div>
+            <h3 style="margin:0 0 6px;font-size:15.5px;">Transcribe & Edit Inline</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:13px;">
+              Generate word-level synchronized captions in English or Romanized Telugu, double-click directly on the video to edit, drag to position, and undo/redo freely.
+            </p>
+          </div>
+          <div class="glass-card glass-card-hover" style="padding:20px;">
+            <div class="chip chip-accent" style="margin-bottom:10px;">Step 3</div>
+            <h3 style="margin:0 0 6px;font-size:15.5px;">Style & Export</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:13px;">
+              Choose from 20 handcrafted templates or custom fonts, then render genuine MP4 or MOV video (GPU-accelerated or CPU fallback) plus SRT, VTT, and TXT.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-2" style="margin-bottom:44px;">
+        <div class="glass-card" style="padding:22px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h2 class="section-heading" style="margin:0;">Credit Pricing Table</h2>
+            <span class="chip chip-success">50 Free Credits on Sign Up</span>
+          </div>
+          <p style="color:var(--text-secondary);font-size:13px;margin:0 0 14px;">
+            Transparent usage: <strong>6 credits per 10 seconds</strong> of video, charged only when you press Generate and refunded automatically if generation fails.
+          </p>
+          <table class="data-table">
+            <thead>
+              <tr><th>Video Duration</th><th>Credits</th><th>Video Duration</th><th>Credits</th></tr>
+            </thead>
+            <tbody id="home-pricing-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="glass-card" style="padding:22px;display:flex;flex-direction:column;gap:14px;">
+          <h2 class="section-heading" style="margin:0;">Studio Highlights</h2>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <div style="font-weight:700;font-size:13.5px;">Telugu & English with Romanized Output</div>
+              <div style="color:var(--text-secondary);font-size:12.5px;">Separates raw speech transcription from Telugu-to-Roman transliteration so you can review and refine every phrase.</div>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:13.5px;">20 Distinct Templates & Dynamic Fonts</div>
+              <div style="color:var(--text-secondary);font-size:12.5px;">Viral, Cinematic, Minimal, Neon, Elegant, Bold, and Broadcast styles. Drop new TTF/OTF files into <code>fonts/</code> anytime.</div>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:13.5px;">Genuine MP4 & MOV Rendering</div>
+              <div style="color:var(--text-secondary);font-size:12.5px;">Hardware encoder detection for NVENC, Intel QSV, and AMD AMF with reliable automatic CPU fallback and zero preview watermark in exports.</div>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:13.5px;">Precision Positioning & Shortcuts</div>
+              <div style="color:var(--text-secondary);font-size:12.5px;">Drag-and-drop caption placement, center snap lines, 3×3 anchor grid, safe-area guide, and NLE-style keyboard shortcuts.</div>
+            </div>
+          </div>
+          <div style="margin-top:auto;padding-top:8px;">
+            <a href="/credits" class="btn btn-sm">View Plans & Balance →</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      Video Auto-Captions Studio · Local-first Windows video captioning & rendering workspace
+    </footer>
+  </div>
+
+  <script type="module" src="/static/js/home.js"></script>
+</body>
+</html>

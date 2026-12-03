@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio · Video Auto-Captions Studio</title>
+  <link rel="icon" type="image/png" href="/static/assets/logo.png" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/base.css" />
+  <link rel="stylesheet" href="/static/css/studio.css" />
+</head>
+<body class="studio-body">
+  <div class="studio-shell">
+    <div id="site-header-mount"></div>
+
+    <!-- Empty / Auth / Video Picker Fallback -->
+    <div id="studio-empty-state" class="container" style="display:none;max-width:660px;margin:auto;">
+      <div class="glass-card" style="padding:28px;text-align:center;">
+        <h1 style="margin:0 0 8px;font-size:22px;">Open a Video in Studio</h1>
+        <p id="studio-empty-msg" style="color:var(--text-secondary);margin:0 0 18px;">
+          Upload a video on the Home page or select one of your recent uploads to begin captioning.
+        </p>
+        <div id="studio-video-picker" style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;text-align:left;"></div>
+        <div style="display:flex;justify-content:center;gap:10px;">
+          <a href="/" class="btn btn-primary">Upload New Video</a>
+          <a href="/auth?next=/studio" class="btn" id="studio-signin-cta" style="display:none;">Sign In</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Studio Workspace -->
+    <div id="studio-main" style="display:none;flex:1;min-height:0;flex-direction:column;">
+      <div class="studio-workspace">
+        <!-- LEFT: Video Preview + Controls + Timeline -->
+        <section class="preview-column">
+          <div class="glass-card preview-stage-card">
+            <div class="preview-stage-top">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span id="studio-video-title" style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">video.mp4</span>
+                <span id="studio-video-specs" class="chip">1280×720</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="autosave-pill" class="chip chip-success">Saved</span>
+                <button type="button" class="btn btn-sm" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+                <button type="button" class="btn btn-sm" id="btn-redo" title="Redo (Ctrl+Shift+Z)" disabled>↷ Redo</button>
+              </div>
+            </div>
+
+            <div class="preview-viewport-wrap" id="preview-viewport-wrap">
+              <div class="video-canvas-box" id="video-canvas-box">
+                <video id="studio-video" playsinline preload="metadata"></video>
+
+                <!-- Preview-only subtle holographic watermark -->
+                <div class="preview-watermark" aria-hidden="true">
+                  Video Auto-Captions Studio · Preview
+                </div>
+
+                <!-- Optional safe area guide -->
+                <div class="safe-area-guide" id="safe-area-guide"></div>
+
+                <!-- Center snap lines -->
+                <div class="snap-line-v" id="snap-line-v"></div>
+                <div class="snap-line-h" id="snap-line-h"></div>
+
+                <!-- Interactive caption overlay -->
+                <div class="caption-overlay-layer" id="caption-overlay-layer">
+                  <div class="caption-box-draggable" id="caption-box-draggable" title="Drag to reposition · Double-click to edit text"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Playback & Timeline -->
+            <div class="player-controls">
+              <div class="timeline-track" id="timeline-track" title="Click or drag to seek">
+                <div id="timeline-segments"></div>
+                <div class="timeline-playhead" id="timeline-playhead" style="left:0%;"></div>
+              </div>
+
+              <div class="player-bar">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-play-pause" aria-label="Play or Pause (Space)">▶ Play</button>
+                  <button type="button" class="btn btn-sm" id="btn-seek-back" title="Back 5s (Shift+Left)">-5s</button>
+                  <button type="button" class="btn btn-sm" id="btn-seek-fwd" title="Forward 5s (Shift+Right)">+5s</button>
+                  <span class="time-readout" id="time-readout">00:00.0 / 00:00.0</span>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <label for="playback-speed" class="visually-hidden">Playback speed</label>
+                  <select id="playback-speed" class="select" style="width:auto;padding:5px 8px;font-size:12px;">
+                    <option value="0.5">0.5×</option>
+                    <option value="0.75">0.75×</option>
+                    <option value="1" selected>1.0×</option>
+                    <option value="1.25">1.25×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="2">2.0×</option>
+                  </select>
+                  <button type="button" class="btn btn-sm" id="btn-fullscreen" title="Fullscreen (F)">⛶ Fullscreen</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: Inspector Tabs (Generate, Templates, Style, Captions) -->
+        <aside class="inspector-column">
+          <div class="glass-card inspector-card">
+            <div class="tab-strip" role="tablist">
+              <button type="button" class="tab-btn active" role="tab" data-tab="generate">Generate</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="templates">Templates</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="style">Style</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="captions">Captions</button>
+            </div>
+
+            <!-- TAB 1: GENERATE -->
+            <div class="tab-panel scroller active" id="tab-panel-generate">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-weight:700;font-size:14.5px;">Auto-Caption Generation</div>
+                  <div style="color:var(--text-secondary);font-size:12px;">Word-level timestamps · English & Romanized Telugu</div>
+                </div>
+                <span class="chip chip-accent" id="gen-cost-chip">6 credits</span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="gen-model">Speech Recognition Model</label>
+                <select id="gen-model" class="select">
+                  <option value="tiny">Whisper Tiny (Fastest CPU)</option>
+                  <option value="base" selected>Whisper Base (Recommended)</option>
+                  <option value="small">Whisper Small (Higher Accuracy)</option>
+                  <option value="medium">Whisper Medium (Heavy)</option>
+                </select>
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="gen-language">Spoken Language</label>
+                  <select id="gen-language" class="select">
+                    <option value="auto">Auto Detect</option>
+                    <option value="en">English</option>
+                    <option value="te">Telugu</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="gen-wpl">Words Per Line</label>
+                  <input id="gen-wpl" type="number" class="input" min="1" max="12" value="4" />
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);">
+                <div>
+                  <div style="font-weight:600;font-size:13px;">Romanized Telugu Output</div>
+                  <div style="color:var(--text-muted);font-size:11.5px;">Transliterates Telugu script to English letters while keeping raw transcript reviewable</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="gen-romanize" checked /></label>
+              </div>
+
+              <button type="button" class="btn btn-primary" id="btn-generate-captions" style="width:100%;">
+                Generate Captions
+              </button>
+
+              <div id="gen-progress-card" style="display:none;padding:12px;border-radius:12px;background:rgba(10,12,22,0.8);border:1px solid var(--border-default);">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+                  <span id="gen-stage-label">Initializing...</span>
+                  <span id="gen-pct-label">0%</span>
+                </div>
+                <progress id="gen-progress-bar" max="100" value="0"></progress>
+              </div>
+
+              <div id="gen-error-card" style="display:none;padding:10px 12px;border-radius:10px;background:var(--danger-bg);border:1px solid rgba(244,63,94,0.45);color:#fecdd3;font-size:12.5px;"></div>
+
+              <!-- Transcription vs Transliteration Review Card -->
+              <div id="transcription-review-card" style="display:none;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span style="font-weight:700;font-size:12.5px;">Transcription & Transliteration Review</span>
+                  <span class="chip chip-accent" id="review-lang-chip">auto</span>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;">Raw ASR Output</div>
+                  <div id="review-raw-text" style="font-size:12px;color:var(--text-secondary);background:rgba(0,0,0,0.3);padding:8px;border-radius:8px;max-height:84px;overflow-y:auto;"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;">Romanized Display Text</div>
+                  <div id="review-roman-text" style="font-size:12px;color:var(--text-primary);background:rgba(0,0,0,0.3);padding:8px;border-radius:8px;max-height:84px;overflow-y:auto;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: TEMPLATES -->
+            <div class="tab-panel scroller" id="tab-panel-templates">
+              <div class="cat-pills" id="template-cat-pills"></div>
+              <div class="template-grid" id="template-grid"></div>
+            </div>
+
+            <!-- TAB 3: STYLE & POSITIONING -->
+            <div class="tab-panel scroller" id="tab-panel-style">
+              <div class="field-group">
+                <label class="field-label" for="style-font-search">Font Search & Family (loaded from <code>fonts/</code>)</label>
+                <input id="style-font-search" type="search" class="input" placeholder="Search fonts..." />
+                <select id="style-font-family" class="select"></select>
+              </div>
+
+              <div class="field-group">
+                <div style="display:flex;justify-content:space-between;">
+                  <label class="field-label" for="style-font-size">Font Size</label>
+                  <span class="field-hint" id="val-font-size">44px</span>
+                </div>
+                <input id="style-font-size" type="range" min="18" max="96" value="44" />
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="style-text-color">Text Color</label>
+                  <div class="color-input-wrap">
+                    <input id="style-text-color" type="color" value="#FFFFFF" />
+                    <span id="hex-text-color" style="font-family:var(--font-mono);font-size:11.5px;">#FFFFFF</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="style-highlight-color">Highlight Color</label>
+                  <div class="color-input-wrap">
+                    <input id="style-highlight-color" type="color" value="#FFE600" />
+                    <span id="hex-highlight-color" style="font-family:var(--font-mono);font-size:11.5px;">#FFE600</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="style-outline-color">Outline Color</label>
+                  <div class="color-input-wrap">
+                    <input id="style-outline-color" type="color" value="#09090B" />
+                    <span id="hex-outline-color" style="font-family:var(--font-mono);font-size:11.5px;">#09090B</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="style-shadow-color">Shadow Color</label>
+                  <div class="color-input-wrap">
+                    <input id="style-shadow-color" type="color" value="#000000" />
+                    <span id="hex-shadow-color" style="font-family:var(--font-mono);font-size:11.5px;">#000000</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-outline-width">Outline</label><span class="field-hint" id="val-outline-width">4</span></div>
+                  <input id="style-outline-width" type="range" min="0" max="12" step="0.5" value="4" />
+                </div>
+                <div class="field-group">
+                  <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-shadow-intensity">Shadow</label><span class="field-hint" id="val-shadow-intensity">0.7</span></div>
+                  <input id="style-shadow-intensity" type="range" min="0" max="1" step="0.05" value="0.7" />
+                </div>
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-letter-spacing">Letter Space</label><span class="field-hint" id="val-letter-spacing">0.5</span></div>
+                  <input id="style-letter-spacing" type="range" min="-2" max="10" step="0.5" value="0.5" />
+                </div>
+                <div class="field-group">
+                  <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-line-spacing">Line Height</label><span class="field-hint" id="val-line-spacing">1.15</span></div>
+                  <input id="style-line-spacing" type="range" min="0.95" max="1.9" step="0.05" value="1.15" />
+                </div>
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="style-animation">Line Animation</label>
+                  <select id="style-animation" class="select">
+                    <option value="none">None</option>
+                    <option value="fade">Fade</option>
+                    <option value="pop">Pop</option>
+                    <option value="slide">Slide</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="style-word-highlight">Word Highlight</label>
+                  <select id="style-word-highlight" class="select">
+                    <option value="none">None</option>
+                    <option value="color">Color</option>
+                    <option value="pop">Pop</option>
+                    <option value="glow">Glow</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="control-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="style-text-align">Alignment</label>
+                  <select id="style-text-align" class="select">
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="style-wpl">Words / Line</label>
+                  <input id="style-wpl" type="number" class="input" min="1" max="12" value="4" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-max-width">Max Caption Width</label><span class="field-hint" id="val-max-width">84%</span></div>
+                <input id="style-max-width" type="range" min="35" max="95" value="84" />
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="field-label">Uppercase Text</span>
+                <label class="switch"><input type="checkbox" id="style-uppercase" /></label>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="field-label">Background Box</span>
+                <label class="switch"><input type="checkbox" id="style-bg-box" /></label>
+              </div>
+
+              <div id="style-bg-controls" style="display:none;flex-direction:column;gap:10px;padding:10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);">
+                <div class="control-row-2">
+                  <div class="field-group">
+                    <label class="field-label" for="style-bg-color">Box Color</label>
+                    <div class="color-input-wrap">
+                      <input id="style-bg-color" type="color" value="#000000" />
+                      <span id="hex-bg-color" style="font-family:var(--font-mono);font-size:11.5px;">#000000</span>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-bg-opacity">Opacity</label><span class="field-hint" id="val-bg-opacity">0.6</span></div>
+                    <input id="style-bg-opacity" type="range" min="0" max="1" step="0.05" value="0.6" />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <div style="display:flex;justify-content:space-between;"><label class="field-label" for="style-border-radius">Border Radius</label><span class="field-hint" id="val-border-radius">10px</span></div>
+                  <input id="style-border-radius" type="range" min="0" max="36" value="10" />
+                </div>
+              </div>
+
+              <!-- Positioning Section -->
+              <div style="padding-top:10px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:10px;">
+                <div style="font-weight:700;font-size:12.5px;">Position & Anchor Grid</div>
+                <div style="display:flex;align-items:center;gap:16px;">
+                  <div class="anchor-grid" id="anchor-grid" role="group" aria-label="3x3 caption anchor grid">
+                    <button type="button" class="anchor-cell" data-anchor="top-left" title="Top Left"></button>
+                    <button type="button" class="anchor-cell" data-anchor="top-center" title="Top Center"></button>
+                    <button type="button" class="anchor-cell" data-anchor="top-right" title="Top Right"></button>
+                    <button type="button" class="anchor-cell" data-anchor="middle-left" title="Middle Left"></button>
+                    <button type="button" class="anchor-cell" data-anchor="middle-center" title="Middle Center"></button>
+                    <button type="button" class="anchor-cell" data-anchor="middle-right" title="Middle Right"></button>
+                    <button type="button" class="anchor-cell" data-anchor="bottom-left" title="Bottom Left"></button>
+                    <button type="button" class="anchor-cell active" data-anchor="bottom-center" title="Bottom Center"></button>
+                    <button type="button" class="anchor-cell" data-anchor="bottom-right" title="Bottom Right"></button>
+                  </div>
+                  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div class="field-group">
+                      <label class="field-label" for="style-pos-x">X (%)</label>
+                      <input id="style-pos-x" type="number" class="input" min="5" max="95" value="50" />
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="style-pos-y">Y (%)</label>
+                      <input id="style-pos-y" type="number" class="input" min="5" max="95" value="82" />
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:16px;font-size:12px;">
+                  <label class="switch"><input type="checkbox" id="style-snap-toggle" checked /><span>Snap to center</span></label>
+                  <label class="switch"><input type="checkbox" id="style-safe-toggle" /><span>Safe-area frame</span></label>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: CAPTIONS EDITOR -->
+            <div class="tab-panel scroller" id="tab-panel-captions">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <input id="captions-search" type="search" class="input" placeholder="Search captions..." style="flex:1;" />
+                <button type="button" class="btn btn-sm" id="btn-toggle-find-replace">Replace</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-add-caption">+ Add</button>
+              </div>
+
+              <div id="find-replace-bar" style="display:none;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);">
+                <div class="control-row-2">
+                  <input id="fr-find" type="text" class="input" placeholder="Find text..." />
+                  <input id="fr-replace" type="text" class="input" placeholder="Replace with..." />
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="fr-case" /> Match case</label>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-run-replace">Replace All</button>
+                </div>
+              </div>
+
+              <div id="captions-list" style="display:flex;flex-direction:column;gap:8px;">
+                <p style="color:var(--text-muted);font-size:12.5px;margin:8px 0;">No captions yet. Click Generate or + Add to create captions.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM EXPORT DOCK -->
+      <footer class="glass-card export-dock">
+        <div class="dock-controls">
+          <div style="font-weight:700;font-size:13px;">Export</div>
+          <select id="export-format" class="select dock-select" aria-label="Export format">
+            <option value="mp4">MP4 Video</option>
+            <option value="mov">MOV Video (QuickTime)</option>
+            <option value="srt">SRT Subtitles</option>
+            <option value="vtt">VTT Subtitles</option>
+            <option value="txt">TXT Transcript</option>
+          </select>
+
+          <select id="export-quality" class="select dock-select" aria-label="Export quality">
+            <option value="fast">Fast</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">High Quality</option>
+          </select>
+
+          <select id="export-encoder" class="select dock-select" aria-label="Video encoder">
+            <option value="auto">Auto Detect</option>
+            <option value="gpu">GPU</option>
+            <option value="cpu">CPU</option>
+          </select>
+
+          <button type="button" class="btn btn-primary" id="btn-export-start">Export File</button>
+        </div>
+
+        <div class="dock-status">
+          <span class="chip" id="dock-gpu-chip">GPU: Detecting...</span>
+          <span class="chip" id="dock-est-chip" style="display:none;">Est: --</span>
+          <div id="export-progress-wrap" style="display:none;align-items:center;gap:8px;min-width:190px;">
+            <progress id="export-progress-bar" max="100" value="0" style="width:120px;"></progress>
+            <span id="export-status-text" style="font-size:12px;color:var(--text-secondary);">0%</span>
+          </div>
+          <a id="btn-export-download" class="btn btn-sm btn-primary" style="display:none;" download>Download Export</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/studio.js"></script>
+</body>
+</html>

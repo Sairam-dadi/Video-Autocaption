@@ -1,0 +1,83 @@
+{
+  "app_name": "Video Auto-Captions Studio",
+  "version": "1.0.0",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000
+  },
+  "upload": {
+    "max_file_size_mb": 200,
+    "max_duration_seconds": 120,
+    "allowed_extensions": [".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"],
+    "retention_days": 7
+  },
+  "credits": {
+    "signup_bonus": 50,
+    "credits_per_10_seconds": 6,
+    "step_seconds": 10,
+    "plans": [
+      {
+        "id": "starter",
+        "name": "Starter",
+        "credits": 180,
+        "price_usd": 9,
+        "popular": false,
+        "description": "Ideal for short clips, reels, and testing workflows.",
+        "features": [
+          "180 studio credits (up to 300 seconds)",
+          "Telugu & English Romanized captions",
+          "All 20 caption templates",
+          "MP4, MOV, SRT, VTT & TXT exports"
+        ]
+      },
+      {
+        "id": "creator",
+        "name": "Creator",
+        "credits": 600,
+        "price_usd": 24,
+        "popular": true,
+        "description": "Built for active creators publishing daily shorts and tutorials.",
+        "features": [
+          "600 studio credits (up to 1,000 seconds)",
+          "Priority GPU acceleration when available",
+          "Full style & font customization",
+          "Word-level timing editor & autosave"
+        ]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "credits": 1800,
+        "price_usd": 59,
+        "popular": false,
+        "description": "High-volume captioning studio for agencies and teams.",
+        "features": [
+          "1,800 studio credits (up to 3,000 seconds)",
+          "Specialist Telugu model support",
+          "High-quality MP4 & genuine MOV exports",
+          "Unlimited template & style presets"
+        ]
+      }
+    ]
+  },
+  "speech": {
+    "default_model": "base",
+    "available_models": ["tiny", "base", "small", "medium"],
+    "telugu_specialist_model": "",
+    "default_language": "auto",
+    "romanize_telugu": true,
+    "default_words_per_line": 4
+  },
+  "export": {
+    "default_format": "mp4",
+    "default_quality": "balanced",
+    "default_encoder": "auto",
+    "retention_hours": 48
+  },
+  "ui": {
+    "reduce_motion": false,
+    "background_glow": true,
+    "snap_to_center": true,
+    "show_safe_area": false
+  }
+}
